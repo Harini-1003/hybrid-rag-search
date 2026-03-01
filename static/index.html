@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HybridRAG · Search Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════
+   DESIGN TOKENS
+════════════════════════════════════════════════ */
+:root {
+  /* Deep space palette */
+  --bg-base:     #0a0e1a;
+  --bg-surface:  #0f1628;
+  --bg-card:     rgba(255,255,255,0.04);
+  --bg-card-h:   rgba(255,255,255,0.07);
+  --bg-input:    rgba(255,255,255,0.06);
+
+  /* Brand gradients */
+  --grad-primary:  linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a78bfa 100%);
+  --grad-blue:     linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+  --grad-cyan:     linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+  --grad-violet:   linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  --grad-emerald:  linear-gradient(135deg, #10b981 0%, #059669 100%);
+  --grad-amber:    linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+  --grad-hero:     linear-gradient(135deg, #667eea 0%, #764ba2 50%, #6366f1 100%);
+
+  /* Accent colors */
+  --blue:    #6366f1;
+  --violet:  #8b5cf6;
+  --cyan:    #06b6d4;
+  --emerald: #10b981;
+  --amber:   #f59e0b;
+  --rose:    #f43f5e;
+  --pink:    #ec4899;
+
+  /* Text */
+  --text-primary:   #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted:     #475569;
+  --text-tiny:      #334155;
+
+  /* Borders */
+  --border:   rgba(255,255,255,0.08);
+  --border-h: rgba(255,255,255,0.15);
+  --border-b: rgba(99,102,241,0.3);
+
+  /* Glow effects */
+  --glow-blue:   0 0 40px rgba(99,102,241,0.25);
+  --glow-violet: 0 0 40px rgba(139,92,246,0.25);
+  --glow-cyan:   0 0 30px rgba(6,182,212,0.2);
+
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.4), 0 1px 4px rgba(0,0,0,0.3);
+  --shadow-lg:   0 20px 60px rgba(0,0,0,0.5);
+
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+
+  --font: 'Poppins', system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Animated mesh background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 0%, rgba(99,102,241,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 10%, rgba(139,92,246,0.1) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 40% at 50% 100%, rgba(6,182,212,0.06) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Dot grid */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ════════════════════════════════════════════════
+   SIDEBAR
+════════════════════════════════════════════════ */
+.sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: 68px;
+  height: 100vh;
+  background: rgba(15,22,40,0.95);
+  border-right: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 0;
+  gap: 8px;
+  z-index: 50;
+}
+
+.sidebar-logo {
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  background: var(--grad-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 16px;
+  box-shadow: var(--glow-blue);
+}
+
+.sidebar-divider {
+  width: 30px;
+  height: 1px;
+  background: var(--border);
+  margin: 8px 0;
+}
+
+.sb-btn {
+  width: 42px; height: 42px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 17px;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.sb-btn:hover, .sb-btn.active {
+  background: rgba(99,102,241,0.15);
+  color: var(--blue);
+}
+
+.sb-btn.active::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  width: 3px;
+  height: 22px;
+  background: var(--grad-primary);
+  border-radius: 0 3px 3px 0;
+}
+
+/* ════════════════════════════════════════════════
+   MAIN LAYOUT
+════════════════════════════════════════════════ */
+.main-wrap {
+  margin-left: 68px;
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+/* TOP NAV */
+.topnav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  height: 64px;
+  background: rgba(10,14,26,0.8);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.topnav-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.page-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.page-title span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.nav-pill-group {
+  display: flex;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 4px;
+  gap: 2px;
+}
+
+.npill {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 5px 14px;
+  border-radius: 100px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font);
+  letter-spacing: 0.02em;
+}
+
+.npill.active {
+  background: var(--grad-primary);
+  color: #fff;
+  box-shadow: 0 2px 12px rgba(99,102,241,0.4);
+}
+
+.topnav-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stat-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 6px 14px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.stat-badge .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 6px var(--emerald);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ════════════════════════════════════════════════
+   CONTENT AREA
+════════════════════════════════════════════════ */
+.content {
+  padding: 28px;
+  max-width: 1400px;
+}
+
+/* ── HERO SEARCH SECTION ── */
+.hero-section {
+  background: linear-gradient(135deg, rgba(99,102,241,0.12) 0%, rgba(139,92,246,0.08) 100%);
+  border: 1px solid rgba(99,102,241,0.2);
+  border-radius: var(--r-xl);
+  padding: 40px 48px;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-section::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 250px; height: 250px;
+  background: radial-gradient(circle, rgba(139,92,246,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-section::after {
+  content: '';
+  position: absolute;
+  bottom: -40px; left: 30%;
+  width: 180px; height: 180px;
+  background: radial-gradient(circle, rgba(6,182,212,0.1) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(99,102,241,0.15);
+  border: 1px solid rgba(99,102,241,0.3);
+  border-radius: 100px;
+  padding: 5px 14px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #a78bfa;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+
+.hero-eyebrow::before {
+  content: '◈';
+  font-size: 12px;
+}
+
+.hero-title {
+  font-size: clamp(24px, 3vw, 38px);
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 8px;
+  background: linear-gradient(135deg, #fff 0%, #c4b5fd 60%, #818cf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-sub {
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--text-secondary);
+  margin-bottom: 28px;
+  line-height: 1.6;
+}
+
+/* Search box */
+.search-wrap {
+  position: relative;
+  max-width: 680px;
+}
+
+.search-input {
+  width: 100%;
+  background: rgba(255,255,255,0.06);
+  border: 1.5px solid rgba(255,255,255,0.1);
+  border-radius: var(--r-md);
+  padding: 16px 140px 16px 52px;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-primary);
+  outline: none;
+  transition: all 0.3s;
+  backdrop-filter: blur(10px);
+}
+
+.search-input::placeholder { color: var(--text-muted); }
+
+.search-input:focus {
+  border-color: rgba(99,102,241,0.6);
+  background: rgba(255,255,255,0.08);
+  box-shadow: 0 0 0 4px rgba(99,102,241,0.1), var(--glow-blue);
+}
+
+.search-icon {
+  position: absolute;
+  left: 17px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--grad-primary);
+  border: none;
+  border-radius: var(--r-sm);
+  padding: 10px 22px;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.25s;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 15px rgba(99,102,241,0.4);
+}
+
+.search-btn:hover {
+  transform: translateY(-50%) translateY(-1px);
+  box-shadow: 0 6px 20px rgba(99,102,241,0.5);
+}
+
+.search-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: translateY(-50%);
+}
+
+/* Quick pills */
+.quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.qp {
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 400;
+  padding: 6px 14px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.03);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.qp:hover {
+  border-color: rgba(99,102,241,0.4);
+  color: #a78bfa;
+  background: rgba(99,102,241,0.1);
+  transform: translateY(-1px);
+}
+
+/* Controls */
+.search-controls {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.ctrl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.ctrl-row input[type=range] {
+  width: 80px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.ctrl-val {
+  color: var(--text-secondary);
+  font-weight: 600;
+  min-width: 14px;
+}
+
+.icon-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.03);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.icon-btn:hover {
+  border-color: var(--border-h);
+  color: var(--text-primary);
+  background: rgba(255,255,255,0.06);
+}
+
+.icon-btn.danger:hover {
+  border-color: rgba(244,63,94,0.4);
+  color: var(--rose);
+  background: rgba(244,63,94,0.08);
+}
+
+/* ── EMPTY STATE ── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 0;
+  gap: 16px;
+}
+
+.empty-icon {
+  width: 72px; height: 72px;
+  border-radius: 20px;
+  background: rgba(99,102,241,0.1);
+  border: 1px solid rgba(99,102,241,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+}
+
+.empty-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.empty-sub {
+  font-size: 12px;
+  font-weight: 300;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+}
+
+/* ════════════════════════════════════════════════
+   GLASS CARD
+════════════════════════════════════════════════ */
+.glass-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.glass-card:hover {
+  border-color: var(--border-h);
+}
+
+/* ── ANSWER CARD ── */
+.answer-card {
+  display: none;
+  margin-bottom: 24px;
+  animation: slideUp 0.4s ease;
+}
+
+.answer-card-inner {
+  background: linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(139,92,246,0.06) 100%);
+  border: 1px solid rgba(99,102,241,0.25);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+
+.answer-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid rgba(99,102,241,0.15);
+  background: rgba(99,102,241,0.05);
+}
+
+.answer-label-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--grad-primary);
+  border-radius: 100px;
+  padding: 4px 12px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ai-badge::before {
+  content: '';
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.8);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.answer-meta-chips {
+  display: flex;
+  gap: 8px;
+}
+
+.meta-chip {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.meta-chip.green { color: var(--emerald); border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.08); }
+.meta-chip.blue  { color: #818cf8; border-color: rgba(99,102,241,0.3); background: rgba(99,102,241,0.08); }
+
+.answer-body {
+  padding: 24px 28px;
+}
+
+#answerText {
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.85;
+  color: #cbd5e1;
+}
+
+#answerText p { margin-bottom: 12px; }
+#answerText p:last-child { margin-bottom: 0; }
+
+.answer-footer-bar {
+  display: flex;
+  gap: 20px;
+  padding: 14px 24px;
+  border-top: 1px solid rgba(99,102,241,0.12);
+  background: rgba(0,0,0,0.15);
+}
+
+.af-item {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.af-item strong { color: var(--text-secondary); font-weight: 600; }
+.af-item .hi    { color: var(--emerald); font-weight: 600; }
+
+/* ════════════════════════════════════════════════
+   STATS ROW
+════════════════════════════════════════════════ */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+  display: none;
+}
+
+@media(max-width:1000px){ .stats-row{ grid-template-columns: repeat(3,1fr); } }
+
+.stat-card {
+  padding: 20px 22px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+
+.stat-card.sc-blue::before   { background: var(--grad-blue); }
+.stat-card.sc-cyan::before   { background: var(--grad-cyan); }
+.stat-card.sc-violet::before { background: var(--grad-violet); }
+.stat-card.sc-emerald::before{ background: var(--grad-emerald); }
+.stat-card.sc-amber::before  { background: var(--grad-amber); }
+
+.stat-icon {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  margin-bottom: 14px;
+}
+
+.si-blue    { background: rgba(99,102,241,0.15); }
+.si-cyan    { background: rgba(6,182,212,0.15); }
+.si-violet  { background: rgba(139,92,246,0.15); }
+.si-emerald { background: rgba(16,185,129,0.15); }
+.si-amber   { background: rgba(245,158,11,0.15); }
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.sv-blue    { color: #818cf8; }
+.sv-cyan    { color: var(--cyan); }
+.sv-violet  { color: #a78bfa; }
+.sv-emerald { color: var(--emerald); }
+.sv-amber   { color: var(--amber); }
+
+.stat-sub {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* ════════════════════════════════════════════════
+   3-COLUMN RETRIEVAL COMPARISON
+════════════════════════════════════════════════ */
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.sl-text {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sl-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.comparison-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+  display: none;
+}
+
+@media(max-width:900px){ .comparison-grid { grid-template-columns:1fr; } }
+
+.ret-col {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.col-head {
+  padding: 16px 18px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.col-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.col-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.col-indicator {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ci-bm  { background: #818cf8; box-shadow: 0 0 8px rgba(99,102,241,0.6); }
+.ci-vec { background: var(--cyan); box-shadow: 0 0 8px rgba(6,182,212,0.6); }
+.ci-hyb { background: #a78bfa; box-shadow: 0 0 8px rgba(167,139,250,0.6); }
+
+.col-type-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.04em;
+}
+
+.ctb-bm  { background: rgba(99,102,241,0.15);  color: #818cf8; }
+.ctb-vec { background: rgba(6,182,212,0.15);   color: var(--cyan); }
+.ctb-hyb { background: rgba(167,139,250,0.15); color: #a78bfa; }
+
+.col-subtitle {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.col-body { padding: 10px; flex: 1; }
+
+/* Doc item */
+.doc-item {
+  padding: 11px 12px 10px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: all 0.18s;
+  border: 1px solid transparent;
+  margin-bottom: 6px;
+  position: relative;
+}
+
+.doc-item:hover {
+  background: rgba(99,102,241,0.08);
+  border-color: rgba(99,102,241,0.2);
+  transform: translateX(2px);
+}
+
+.doc-rank-num {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--text-tiny);
+  background: rgba(255,255,255,0.04);
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-family: 'Poppins', monospace;
+}
+
+.doc-pos {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-tiny);
+  margin-bottom: 3px;
+}
+
+.doc-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.35;
+  padding-right: 36px;
+  margin-bottom: 3px;
+}
+
+.doc-cat {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.score-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.score-track {
+  flex: 1;
+  height: 4px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.score-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+
+.sf-bm  { background: linear-gradient(90deg, #6366f1, #818cf8); }
+.sf-vec { background: linear-gradient(90deg, #06b6d4, #38bdf8); }
+.sf-hyb { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+
+.score-pct {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  min-width: 32px;
+  text-align: right;
+}
+
+/* ════════════════════════════════════════════════
+   NOISE ANALYSIS — HORIZONTAL BAR CHART STYLE
+════════════════════════════════════════════════ */
+.noise-section {
+  margin-bottom: 24px;
+  display: none;
+}
+
+.noise-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+@media(max-width:800px){ .noise-grid { grid-template-columns: 1fr; } }
+
+.noise-card {
+  padding: 22px;
+  position: relative;
+  overflow: hidden;
+}
+
+.nc-glow {
+  position: absolute;
+  top: -30px; right: -30px;
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+.nc-g-blue   { background: var(--blue); }
+.nc-g-cyan   { background: var(--cyan); }
+.nc-g-violet { background: var(--violet); }
+
+.nc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.nc-method {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.nc-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 6px;
+}
+
+.nc-b-bm  { background: rgba(99,102,241,0.15);  color: #818cf8; }
+.nc-b-vec { background: rgba(6,182,212,0.15);   color: var(--cyan); }
+.nc-b-hyb { background: rgba(167,139,250,0.15); color: #a78bfa; }
+
+.nc-desc {
+  font-size: 11px;
+  font-weight: 300;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+/* Big metric */
+.nc-big-metric {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-bottom: 18px;
+}
+
+.nc-big-num {
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nc-big-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+/* Metric rows */
+.nc-metric-list { display: flex; flex-direction: column; gap: 12px; }
+
+.nc-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.nc-metric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nc-metric-name {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.nc-metric-val {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.nc-bar {
+  height: 6px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.nc-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.7s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ════════════════════════════════════════════════
+   RANK TABLE
+════════════════════════════════════════════════ */
+.rank-section {
+  margin-bottom: 32px;
+  display: none;
+}
+
+.rank-card { overflow: hidden; }
+
+.rank-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rank-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rank-card-title span {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: left;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+
+td {
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  vertical-align: middle;
+  font-size: 12px;
+}
+
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(99,102,241,0.05); cursor: pointer; }
+
+.td-title {
+  font-weight: 500;
+  color: var(--text-primary);
+  max-width: 280px;
+}
+
+.td-cat {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.rank-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 6px;
+  min-width: 36px;
+}
+
+.rt-bm  { background: rgba(99,102,241,0.15);  color: #818cf8; }
+.rt-vec { background: rgba(6,182,212,0.12);   color: var(--cyan); }
+.rt-hyb { background: rgba(167,139,250,0.15); color: #a78bfa; }
+.rt-na  { background: rgba(255,255,255,0.04); color: var(--text-muted); }
+
+/* ════════════════════════════════════════════════
+   LOADING OVERLAY
+════════════════════════════════════════════════ */
+.loading-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(10,14,26,0.85);
+  backdrop-filter: blur(12px);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.loading-overlay.show { display: flex; }
+
+.loader-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  padding: 40px 52px;
+}
+
+.loader-spinner {
+  width: 48px; height: 48px;
+  border: 2px solid rgba(99,102,241,0.2);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loader-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.loader-steps {
+  display: flex;
+  gap: 8px;
+}
+
+.lstep {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 5px 14px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  animation: stepAnim 2.4s ease-in-out infinite;
+}
+
+.lstep:nth-child(1){ animation-delay:0s; }
+.lstep:nth-child(2){ animation-delay:0.5s; }
+.lstep:nth-child(3){ animation-delay:1.0s; }
+
+@keyframes stepAnim {
+  0%,100%{ opacity:0.35; border-color:var(--border); }
+  50%{ opacity:1; color:#a78bfa; border-color:rgba(167,139,250,0.4); }
+}
+
+/* ════════════════════════════════════════════════
+   MODAL
+════════════════════════════════════════════════ */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  z-index: 300;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+
+.modal-overlay.show { display: flex; }
+
+.modal {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-h);
+  border-radius: var(--r-xl);
+  max-width: 620px;
+  width: 100%;
+  max-height: 82vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 0.25s ease;
+}
+
+@keyframes modalIn {
+  from { opacity:0; transform: scale(0.96) translateY(12px); }
+  to   { opacity:1; transform: scale(1) translateY(0); }
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid var(--border);
+  gap: 16px;
+}
+
+.modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.modal-close {
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+.modal-close:hover {
+  background: rgba(244,63,94,0.15);
+  color: var(--rose);
+  border-color: rgba(244,63,94,0.3);
+}
+
+.modal-body {
+  padding: 20px 24px;
+  overflow-y: auto;
+  flex: 1;
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.8;
+  color: var(--text-secondary);
+}
+
+.modal-footer {
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  background: rgba(0,0,0,0.2);
+}
+
+.modal-cat {
+  font-size: 11px;
+  font-weight: 500;
+  color: #818cf8;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ════════════════════════════════════════════════
+   TOAST
+════════════════════════════════════════════════ */
+.toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-h);
+  border-radius: var(--r-sm);
+  padding: 12px 18px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(20px);
+  opacity: 0;
+  transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+  z-index: 400;
+  max-width: 300px;
+}
+
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ════════════════════════════════════════════════
+   ANIMATIONS
+════════════════════════════════════════════════ */
+@keyframes slideUp {
+  from { opacity:0; transform: translateY(18px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+.anim-in { animation: slideUp 0.45s ease both; }
+
+.stagger > * { opacity:0; animation: slideUp 0.4s ease both; }
+.stagger > *:nth-child(1){ animation-delay:0.05s; }
+.stagger > *:nth-child(2){ animation-delay:0.10s; }
+.stagger > *:nth-child(3){ animation-delay:0.15s; }
+.stagger > *:nth-child(4){ animation-delay:0.20s; }
+.stagger > *:nth-child(5){ animation-delay:0.25s; }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loader-wrap">
+    <div class="loader-spinner"></div>
+    <div class="loader-title">Processing your query</div>
+    <div class="loader-steps">
+      <span class="lstep">Generating</span>
+      <span class="lstep">Retrieving</span>
+      <span class="lstep">Synthesising</span>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle"></div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <div class="modal-cat" id="modalCategory"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">H</div>
+  <div class="sidebar-divider"></div>
+  <button class="sb-btn active" title="Search">🔍</button>
+  <button class="sb-btn" onclick="browseKB()" title="Knowledge Base">📚</button>
+  <button class="sb-btn" onclick="clearKB()" title="Clear Dynamic KB">🗑️</button>
+</div>
+
+<!-- MAIN -->
+<div class="main-wrap">
+
+  <!-- TOP NAV -->
+  <div class="topnav">
+    <div class="topnav-left">
+      <div class="page-title">Search Intelligence <span>/ Dashboard</span></div>
+      <div class="nav-pill-group">
+        <button class="npill active">BM25</button>
+        <button class="npill active">Vector</button>
+        <button class="npill active">Hybrid</button>
+      </div>
+    </div>
+    <div class="topnav-right">
+      <div class="stat-badge">
+        <div class="dot"></div>
+        <span><strong id="nav-doc-count">20</strong> docs · <span id="nav-dyn-count" style="color:#34d399">+0 dynamic</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- HERO SEARCH -->
+    <div class="hero-section anim-in">
+      <div class="hero-eyebrow">Hybrid RAG · Search Intelligence Platform</div>
+      <h1 class="hero-title">Compare Search Methods<br>with AI-Powered Retrieval</h1>
+      <p class="hero-sub">Ask anything. BM25, Vector & Hybrid search compete in real time — powered by a dynamic, ever-growing knowledge base and Groq LLM synthesis.</p>
+
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input class="search-input" id="queryInput"
+          placeholder="Ask anything — e.g. 'How does photosynthesis work?' or 'Explain neural networks'"
+          onkeydown="if(event.key==='Enter') doSearch()" autocomplete="off">
+        <button class="search-btn" id="searchBtn" onclick="doSearch()">Search →</button>
+      </div>
+
+      <div class="quick-pills">
+        <span class="qp" onclick="setQuery('How does BM25 ranking work?')">BM25 Algorithm</span>
+        <span class="qp" onclick="setQuery('What is vector search?')">Vector Search</span>
+        <span class="qp" onclick="setQuery('Explain hybrid search RRF')">Hybrid RRF</span>
+        <span class="qp" onclick="setQuery('What is machine learning?')">Machine Learning</span>
+        <span class="qp" onclick="setQuery('How does the human brain work?')">Human Brain</span>
+        <span class="qp" onclick="setQuery('Explain quantum computing')">Quantum Computing</span>
+        <span class="qp" onclick="setQuery('What is climate change?')">Climate Change</span>
+        <span class="qp" onclick="setQuery('History of artificial intelligence')">AI History</span>
+      </div>
+
+      <div class="search-controls">
+        <div class="ctrl-row">
+          <span>Top‑K</span>
+          <input type="range" id="topkSlider" min="1" max="10" value="5"
+            oninput="document.getElementById('topkVal').textContent=this.value">
+          <span class="ctrl-val" id="topkVal">5</span>
+        </div>
+        <button class="icon-btn" onclick="browseKB()">📋 Browse KB</button>
+        <button class="icon-btn danger" onclick="clearKB()">✕ Clear Dynamic</button>
+      </div>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🔮</div>
+      <div class="empty-title">Ready to search anything</div>
+      <div class="empty-sub">BM25 · Vector Embeddings · Hybrid RRF · Groq LLM</div>
+    </div>
+
+    <!-- ANSWER CARD -->
+    <div class="answer-card" id="answerCard">
+      <div class="answer-card-inner glass-card" style="border-radius:var(--r-xl)">
+        <div class="answer-topbar">
+          <div class="answer-label-row">
+            <div class="ai-badge">AI Answer</div>
+            <span style="font-size:12px;color:var(--text-muted);font-weight:300">Hybrid RAG · Top-5 context docs</span>
+          </div>
+          <div class="answer-meta-chips">
+            <span class="meta-chip blue" id="ansModelChip">GROQ</span>
+            <span class="meta-chip" id="ansTimeChip">—ms</span>
+          </div>
+        </div>
+        <div class="answer-body">
+          <div id="answerText"></div>
+        </div>
+        <div class="answer-footer-bar">
+          <div class="af-item">Total docs <strong id="afDocs">—</strong></div>
+          <div class="af-item">New chunks <strong class="hi" id="afChunks">—</strong></div>
+          <div class="af-item">Dynamic KB <strong id="afDynamic">—</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS ROW -->
+    <div class="stats-row stagger" id="statsRow">
+      <div class="glass-card stat-card sc-blue">
+        <div class="stat-icon si-blue">📊</div>
+        <div class="stat-label">BM25 nDCG@k</div>
+        <div class="stat-value sv-blue" id="mBm">—</div>
+        <div class="stat-sub">Keyword ranking</div>
+      </div>
+      <div class="glass-card stat-card sc-cyan">
+        <div class="stat-icon si-cyan">🧠</div>
+        <div class="stat-label">Vector nDCG@k</div>
+        <div class="stat-value sv-cyan" id="mVec">—</div>
+        <div class="stat-sub">Semantic ranking</div>
+      </div>
+      <div class="glass-card stat-card sc-violet">
+        <div class="stat-icon si-violet">⚡</div>
+        <div class="stat-label">Hybrid nDCG@k</div>
+        <div class="stat-value sv-violet" id="mHyb">—</div>
+        <div class="stat-sub">RRF combined</div>
+      </div>
+      <div class="glass-card stat-card sc-emerald">
+        <div class="stat-icon si-emerald">🎯</div>
+        <div class="stat-label">Noise Reduction</div>
+        <div class="stat-value sv-emerald" id="mNoise">—</div>
+        <div class="stat-sub">Hybrid vs BM25</div>
+      </div>
+      <div class="glass-card stat-card sc-amber">
+        <div class="stat-icon si-amber">⏱️</div>
+        <div class="stat-label">Retrieval Time</div>
+        <div class="stat-value sv-amber" id="mTime">—</div>
+        <div class="stat-sub">End-to-end</div>
+      </div>
+    </div>
+
+    <!-- RETRIEVAL COMPARISON -->
+    <div id="compSectionLabel" style="display:none">
+      <div class="section-label">
+        <div class="sl-text">Retrieval Comparison</div>
+        <div class="sl-line"></div>
+      </div>
+    </div>
+
+    <div class="comparison-grid" id="comparisonGrid">
+      <!-- BM25 -->
+      <div class="glass-card ret-col">
+        <div class="col-head">
+          <div class="col-head-top">
+            <div class="col-name"><div class="col-indicator ci-bm"></div>BM25</div>
+            <span class="col-type-badge ctb-bm">Keyword</span>
+          </div>
+          <div class="col-subtitle" id="bmCount">— results</div>
+        </div>
+        <div class="col-body" id="bm25List"></div>
+      </div>
+      <!-- VECTOR -->
+      <div class="glass-card ret-col">
+        <div class="col-head">
+          <div class="col-head-top">
+            <div class="col-name"><div class="col-indicator ci-vec"></div>Vector</div>
+            <span class="col-type-badge ctb-vec">Semantic</span>
+          </div>
+          <div class="col-subtitle" id="vecCount">— results</div>
+        </div>
+        <div class="col-body" id="vectorList"></div>
+      </div>
+      <!-- HYBRID -->
+      <div class="glass-card ret-col">
+        <div class="col-head">
+          <div class="col-head-top">
+            <div class="col-name"><div class="col-indicator ci-hyb"></div>Hybrid</div>
+            <span class="col-type-badge ctb-hyb">RRF Fusion</span>
+          </div>
+          <div class="col-subtitle" id="hybCount">— results</div>
+        </div>
+        <div class="col-body" id="hybridList"></div>
+      </div>
+    </div>
+
+    <!-- NOISE ANALYSIS -->
+    <div class="noise-section" id="noiseSection">
+      <div class="section-label" style="margin-bottom:16px">
+        <div class="sl-text">Noise Analysis</div>
+        <div class="sl-line"></div>
+      </div>
+      <div class="noise-grid" id="noiseGrid"></div>
+    </div>
+
+    <!-- RANK TABLE -->
+    <div class="rank-section" id="rankSection">
+      <div class="section-label" style="margin-bottom:16px">
+        <div class="sl-text">Cross-Method Rank Comparison</div>
+        <div class="sl-line"></div>
+      </div>
+      <div class="glass-card rank-card">
+        <div class="rank-card-head">
+          <div class="rank-card-title">
+            Rank Comparison <span>— click any row to view document</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);" id="rankCount"></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Document</th>
+                <th>Category</th>
+                <th>BM25</th>
+                <th>Vector</th>
+                <th>Hybrid</th>
+              </tr>
+            </thead>
+            <tbody id="rankBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main-wrap -->
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+let lastResults = null;
+
+// ── STATS ──────────────────────────────────────────────────────────────────
+async function fetchStats() {
+  try {
+    const r = await fetch('/api/stats');
+    const d = await r.json();
+    document.getElementById('nav-doc-count').textContent = d.total_documents;
+    document.getElementById('nav-dyn-count').textContent = `+${d.dynamic_documents || 0} dynamic`;
+  } catch(e) {}
+}
+fetchStats();
+
+// ── SEARCH ──────────────────────────────────────────────────────────────────
+async function doSearch() {
+  const query = document.getElementById('queryInput').value.trim();
+  if (!query) { showToast('Please enter a query to search'); return; }
+
+  const topK = parseInt(document.getElementById('topkSlider').value);
+  document.getElementById('searchBtn').disabled = true;
+  document.getElementById('loadingOverlay').classList.add('show');
+  document.getElementById('emptyState').style.display = 'none';
+
+  try {
+    const res = await fetch('/api/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, top_k: topK })
+    });
+    const data = await res.json();
+    if (data.error) { showToast('Error: ' + data.error); return; }
+    lastResults = data;
+    renderAll(data);
+  } catch(e) {
+    showToast('Connection error — is Flask running on port 5000?');
+    document.getElementById('emptyState').style.display = 'flex';
+  } finally {
+    document.getElementById('searchBtn').disabled = false;
+    document.getElementById('loadingOverlay').classList.remove('show');
+  }
+}
+
+// ── RENDER ALL ───────────────────────────────────────────────────────────────
+function renderAll(data) {
+  // Answer
+  document.getElementById('answerCard').style.display = 'block';
+  const raw = data.answer || '';
+  const formatted = raw.replace(/\r\n/g,'\n').split(/\n{2,}/)
+    .map(p => p.trim()).filter(Boolean)
+    .map(p => `<p>${p}</p>`).join('');
+  document.getElementById('answerText').innerHTML = formatted || `<p>${raw}</p>`;
+  document.getElementById('ansModelChip').textContent = (data.model_used||'GROQ').toUpperCase();
+  document.getElementById('ansTimeChip').textContent = data.retrieval_time_ms + 'ms';
+  document.getElementById('afDocs').textContent    = data.total_docs;
+  document.getElementById('afChunks').textContent  = '+' + (data.chunks_generated || 0);
+  document.getElementById('afDynamic').textContent = data.dynamic_docs || 0;
+
+  // Stats row
+  const sr = document.getElementById('statsRow');
+  sr.style.display = 'grid';
+  const nm = data.noise_analysis;
+  document.getElementById('mBm').textContent    = (nm.bm25.ndcg   || nm.bm25.precision_estimate)   + '%';
+  document.getElementById('mVec').textContent   = (nm.vector.ndcg || nm.vector.precision_estimate) + '%';
+  document.getElementById('mHyb').textContent   = (nm.hybrid.ndcg || nm.hybrid.precision_estimate) + '%';
+  const nd = ((nm.bm25.noise_ratio || 0) - (nm.hybrid.noise_ratio || 0)).toFixed(1);
+  const noiseEl = document.getElementById('mNoise');
+  noiseEl.textContent = (parseFloat(nd) >= 0 ? '−' : '+') + Math.abs(nd) + '%';
+  noiseEl.className = 'stat-value ' + (parseFloat(nd) >= 0 ? 'sv-emerald' : 'sv-amber');
+  document.getElementById('mTime').textContent  = data.retrieval_time_ms + 'ms';
+
+  // Comparison grid
+  document.getElementById('compSectionLabel').style.display = 'block';
+  document.getElementById('comparisonGrid').style.display   = 'grid';
+  renderDocList('bm25List',   data.bm25,   'sf-bm',  'bmCount');
+  renderDocList('vectorList', data.vector, 'sf-vec', 'vecCount');
+  renderDocList('hybridList', data.hybrid, 'sf-hyb', 'hybCount');
+
+  // Noise
+  document.getElementById('noiseSection').style.display = 'block';
+  renderNoise(nm);
+
+  // Rank table
+  document.getElementById('rankSection').style.display = 'block';
+  renderRankTable(data.bm25, data.vector, data.hybrid);
+
+  fetchStats();
+}
+
+// ── DOC LIST ─────────────────────────────────────────────────────────────────
+function renderDocList(containerId, docs, fillClass, countId) {
+  document.getElementById(countId).textContent = (docs?.length || 0) + ' results';
+  const el = document.getElementById(containerId);
+  if (!docs || !docs.length) {
+    el.innerHTML = '<div style="padding:28px;text-align:center;font-size:12px;color:var(--text-muted)">No results found</div>';
+    return;
+  }
+  const maxScore = Math.max(...docs.map(d => d.score), 1e-9);
+  el.innerHTML = docs.map((doc, i) => {
+    const pct = Math.round((doc.score / maxScore) * 100);
+    return `<div class="doc-item" onclick="openModal('${doc.id}')">
+      <div class="doc-rank-num">${doc.score}</div>
+      <div class="doc-pos">#${i+1}</div>
+      <div class="doc-title">${doc.title}</div>
+      <div class="doc-cat">${doc.category}</div>
+      <div class="score-bar-row">
+        <div class="score-track">
+          <div class="score-fill ${fillClass}" style="width:${pct}%"></div>
+        </div>
+        <span class="score-pct">${pct}%</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── NOISE ANALYSIS ───────────────────────────────────────────────────────────
+function renderNoise(nm) {
+  const configs = [
+    { key:'bm25',   name:'BM25',   badgeCls:'nc-b-bm',  bigColor:'#818cf8', glowCls:'nc-g-blue',
+      desc:'Exact term matching. Precise for keyword queries but misses synonyms and paraphrases.',
+      gradBar: 'linear-gradient(90deg,#6366f1,#818cf8)' },
+    { key:'vector', name:'Vector', badgeCls:'nc-b-vec', bigColor:' var(--cyan)', glowCls:'nc-g-cyan',
+      desc:'Semantic similarity search. Captures meaning but may drift to adjacent topics.',
+      gradBar: 'linear-gradient(90deg,#06b6d4,#38bdf8)' },
+    { key:'hybrid', name:'Hybrid', badgeCls:'nc-b-hyb', bigColor:'#a78bfa', glowCls:'nc-g-violet',
+      desc:'RRF fusion of BM25 + Vector. Best precision, lowest noise, highest recall.',
+      gradBar: 'linear-gradient(90deg,#8b5cf6,#a78bfa)' },
+  ];
+  const subs = ['Keyword','Semantic','RRF Fusion'];
+
+  document.getElementById('noiseGrid').innerHTML = configs.map((c,i) => {
+    const d = nm[c.key] || {};
+    const ndcg  = d.ndcg  ?? d.precision_estimate ?? 0;
+    const prec  = d.precision_estimate ?? 0;
+    const noise = d.noise_ratio ?? 0;
+    const gap   = d.score_gap ?? 0;
+    const nc    = noise < 15 ? '#34d399' : noise < 35 ? '#fbbf24' : '#f87171';
+    const pc    = prec  > 75 ? '#34d399' : prec  > 55 ? '#fbbf24' : '#f87171';
+
+    return `<div class="glass-card noise-card">
+      <div class="nc-glow ${c.glowCls}"></div>
+      <div class="nc-head">
+        <div class="nc-method">${c.name}</div>
+        <span class="nc-badge ${c.badgeCls}">${subs[i]}</span>
+      </div>
+      <div class="nc-desc">${c.desc}</div>
+
+      <div class="nc-big-metric">
+        <div class="nc-big-num" style="background:${c.gradBar};-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">${ndcg}%</div>
+        <div class="nc-big-label">nDCG@k</div>
+      </div>
+
+      <div class="nc-metric-list">
+        <div class="nc-metric">
+          <div class="nc-metric-row">
+            <span class="nc-metric-name">Precision@k</span>
+            <span class="nc-metric-val" style="color:${pc}">${prec}%</span>
+          </div>
+          <div class="nc-bar"><div class="nc-bar-fill" style="width:${prec}%;background:${c.gradBar}"></div></div>
+        </div>
+        <div class="nc-metric">
+          <div class="nc-metric-row">
+            <span class="nc-metric-name">Noise Ratio</span>
+            <span class="nc-metric-val" style="color:${nc}">${noise}%</span>
+          </div>
+          <div class="nc-bar"><div class="nc-bar-fill" style="width:${Math.min(noise,100)}%;background:${nc}"></div></div>
+        </div>
+        <div class="nc-metric">
+          <div class="nc-metric-row">
+            <span class="nc-metric-name">Score Gap</span>
+            <span class="nc-metric-val" style="color:var(--text-secondary)">${gap}%</span>
+          </div>
+          <div class="nc-bar"><div class="nc-bar-fill" style="width:${Math.min(gap,100)}%;background:${c.gradBar};opacity:0.6"></div></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── RANK TABLE ────────────────────────────────────────────────────────────────
+function renderRankTable(bm, vec, hyb) {
+  const map = {};
+  bm.forEach( (d,i) => { map[d.id]={...d}; map[d.id].bm_rank=i+1; });
+  vec.forEach((d,i) => { if(!map[d.id]) map[d.id]={...d}; map[d.id].vec_rank=i+1; });
+  hyb.forEach((d,i) => { if(!map[d.id]) map[d.id]={...d}; map[d.id].hyb_rank=i+1; });
+  const sorted = Object.values(map).sort((a,b)=>(a.hyb_rank||99)-(b.hyb_rank||99));
+  document.getElementById('rankCount').textContent = sorted.length + ' documents';
+  document.getElementById('rankBody').innerHTML = sorted.map(d => {
+    const bTag = d.bm_rank  ? `<span class="rank-tag rt-bm">#${d.bm_rank}</span>`  : '<span class="rank-tag rt-na">—</span>';
+    const vTag = d.vec_rank ? `<span class="rank-tag rt-vec">#${d.vec_rank}</span>` : '<span class="rank-tag rt-na">—</span>';
+    const hTag = d.hyb_rank ? `<span class="rank-tag rt-hyb">#${d.hyb_rank}</span>` : '<span class="rank-tag rt-na">—</span>';
+    return `<tr onclick="openModal('${d.id}')">
+      <td class="td-title">${d.title}</td>
+      <td class="td-cat">${d.category}</td>
+      <td>${bTag}</td><td>${vTag}</td><td>${hTag}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────────
+function openModal(docId) {
+  if (!lastResults) return;
+  const all = [...(lastResults.bm25||[]), ...(lastResults.vector||[]), ...(lastResults.hybrid||[])];
+  const doc = all.find(d => String(d.id) === String(docId));
+  if (!doc) return;
+  document.getElementById('modalTitle').textContent    = doc.title;
+  document.getElementById('modalBody').textContent     = doc.content;
+  document.getElementById('modalCategory').textContent = doc.category;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+// ── KB BROWSER ────────────────────────────────────────────────────────────────
+async function browseKB() {
+  const r = await fetch('/api/kb');
+  const d = await r.json();
+  const grouped = {};
+  for (const doc of d.documents) {
+    grouped[doc.category] = grouped[doc.category] || [];
+    grouped[doc.category].push(doc);
+  }
+  let html = `<div style="font-size:11px;font-weight:500;color:var(--text-muted);margin-bottom:20px;letter-spacing:0.06em;text-transform:uppercase">${d.total} Documents in Knowledge Base</div>`;
+  for (const [cat, docs] of Object.entries(grouped)) {
+    html += `<div style="margin-bottom:20px">
+      <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--border)">${cat} <span style="font-size:10px;font-weight:400;color:var(--text-muted)">(${docs.length})</span></div>`;
+    for (const doc of docs) {
+      const isDyn = String(doc.id).startsWith('d');
+      html += `<div style="display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;margin-bottom:4px;background:${isDyn?'rgba(16,185,129,0.06)':'rgba(255,255,255,0.03)'};border:1px solid ${isDyn?'rgba(16,185,129,0.15)':'rgba(255,255,255,0.06)'}">
+        <span style="font-size:9px;font-weight:600;padding:2px 8px;border-radius:6px;background:${isDyn?'rgba(16,185,129,0.15)':'rgba(99,102,241,0.15)'};color:${isDyn?'#34d399':'#818cf8'}">${isDyn?'Dynamic':'Seed'}</span>
+        <span style="font-size:12px;color:var(--text-primary)">${doc.title}</span>
+      </div>`;
+    }
+    html += '</div>';
+  }
+  document.getElementById('modalTitle').textContent = '📚 Knowledge Base';
+  document.getElementById('modalBody').innerHTML    = html;
+  document.getElementById('modalCategory').textContent = `${d.total} documents · seed + noise corpus + dynamic`;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+// ── CLEAR KB ──────────────────────────────────────────────────────────────────
+async function clearKB() {
+  if (!confirm('Clear all dynamically generated knowledge chunks?\n\nSeed and noise corpus documents will remain.')) return;
+  await fetch('/api/clear', { method: 'POST' });
+  fetchStats();
+  showToast('✓ Dynamic KB cleared — seed documents preserved');
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function setQuery(q) {
+  document.getElementById('queryInput').value = q;
+  doSearch();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+</script>
+</body>
+</html>
